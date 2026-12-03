@@ -8,12 +8,60 @@
   var hasIO = 'IntersectionObserver' in window;
   root.classList.add('js-ready');
 
-  /* header turns solid once the page moves */
-  var hdr = $('.hdr');
+  /* header turns solid once the page moves (on the home page: once the full-screen hero is nearly gone) */
+  var hdr = $('.hdr'), heroEl = $('.hero--scene');
   if (hdr) {
-    var onScroll = function () { hdr.classList.toggle('is-solid', window.scrollY > 24); };
+    var onScroll = function () {
+      var limit = heroEl ? Math.max(24, heroEl.offsetHeight - 140) : 24;
+      hdr.classList.toggle('is-solid', window.scrollY > limit);
+    };
     onScroll();
     addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('resize', onScroll);
+  }
+
+  /* hero scene: a slow crossfade between photos, each one drifting; it can be paused */
+  var scene = $('[data-scene]');
+  if (scene) {
+    var slides = $$('.slide', scene), dots = $$('.dot', scene), pauseBtn = $('.pause', scene);
+    var cur = 0, timer = null, paused = false;
+    var restartDot = function () {
+      var dot = dots[cur];
+      if (!dot) return;
+      dot.classList.remove('on');
+      void dot.offsetWidth;  /* lets the progress line start again */
+      dot.classList.add('on');
+    };
+    var go = function (n) {
+      var old = slides[cur];
+      slides.forEach(function (s) { s.classList.remove('prev'); });
+      old.classList.remove('on');
+      old.classList.add('prev');
+      slides[n].classList.add('on');
+      dots.forEach(function (dt, i) { dt.classList.toggle('on', i === n); });
+      cur = n;
+      setTimeout(function () { if (old !== slides[cur]) old.classList.remove('prev'); }, 2000);
+    };
+    var stop = function () { if (timer) { clearInterval(timer); timer = null; } };
+    var start = function () {
+      stop();
+      timer = setInterval(function () { go((cur + 1) % slides.length); }, 8000);
+    };
+    if (reduce || slides.length < 2) {
+      if (pauseBtn) pauseBtn.hidden = true;
+    } else {
+      start();
+      pauseBtn.addEventListener('click', function () {
+        paused = !paused;
+        scene.classList.toggle('is-paused', paused);
+        pauseBtn.setAttribute('aria-pressed', paused ? 'true' : 'false');
+        pauseBtn.setAttribute('aria-label', paused ? 'Play the moving background' : 'Pause the moving background');
+        if (paused) stop(); else { restartDot(); start(); }
+      });
+      d.addEventListener('visibilitychange', function () {
+        if (d.hidden) stop(); else if (!paused) { restartDot(); start(); }
+      });
+    }
   }
 
   /* menu */
