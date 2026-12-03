@@ -200,6 +200,56 @@
     }
   }
 
+  /* space cards: "Enquire about this space" opens a card with the photos and specifications, instead of jumping down the page */
+  var spaceFrom = null;
+  var closeSpace = function (dlg) {
+    if (dlg.open) dlg.close();
+    root.classList.remove('no-scroll');
+    if (spaceFrom && spaceFrom.focus) spaceFrom.focus();
+    spaceFrom = null;
+  };
+  $$('.sp-modal').forEach(function (dlg) {
+    var pics = $$('.sp-gallery img', dlg), count = $('.sp-count', dlg), at = 0;
+    var show = function (n) {
+      at = (n + pics.length) % pics.length;
+      pics.forEach(function (im, i) { im.classList.toggle('is-active', i === at); });
+      if (count) count.textContent = (at + 1) + ' / ' + pics.length;
+    };
+    $$('[data-gal]', dlg).forEach(function (b) {
+      b.addEventListener('click', function () { show(at + parseInt(b.getAttribute('data-gal'), 10)); });
+    });
+    $$('[data-modal-close]', dlg).forEach(function (b) { b.addEventListener('click', function () { closeSpace(dlg); }); });
+    $$('[data-modal-cta]', dlg).forEach(function (b) {
+      b.addEventListener('click', function () { spaceFrom = null; closeSpace(dlg); });  /* the link itself then carries on to the form */
+    });
+    dlg.addEventListener('click', function (e) { if (e.target === dlg) closeSpace(dlg); });
+    dlg.addEventListener('cancel', function (e) { e.preventDefault(); closeSpace(dlg); });
+    dlg.addEventListener('close', function () { root.classList.remove('no-scroll'); });
+    dlg.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') show(at - 1);
+      else if (e.key === 'ArrowRight') show(at + 1);
+    });
+  });
+  $$('[data-space-open]').forEach(function (trigger) {
+    var dlg = d.getElementById('space-' + trigger.getAttribute('data-space-open'));
+    if (!dlg || typeof dlg.showModal !== 'function') return;  /* older browsers keep the plain link to the form */
+    trigger.addEventListener('click', function (e) {
+      e.preventDefault();
+      spaceFrom = trigger;
+      dlg.showModal();
+      root.classList.add('no-scroll');
+      var text = $('.sp-text', dlg);
+      if (text) text.scrollTop = 0;
+    });
+  });
+  $$('.sp-card').forEach(function (card) {  /* the whole card opens it, not only the link */
+    card.addEventListener('click', function (e) {
+      if (e.target.closest('a, button')) return;
+      var link = $('[data-space-open]', card);
+      if (link) link.click();
+    });
+  });
+
   /* enquiry: no server, so it opens the visitor's email app, with WhatsApp and copy as back-ups */
   var form = $('#enquiry');
   if (form) {
@@ -208,21 +258,25 @@
     var val = function (n) { return (form.elements[n].value || '').trim(); };
     var msgBox = form.elements.message, spaceSel = form.elements.space;
 
-    /* buttons and links across the site pre-fill the form */
+    /* buttons and links across the site pre-fill the form; a message the visitor typed is never overwritten,
+       but the one we wrote ourselves is replaced when they pick a different space */
+    var autoMsg = '';
     var prefill = function (space, intent) {
       if (space) {
         var match = Array.prototype.filter.call(spaceSel.options, function (o) { return o.text === space; })[0];
         if (match) spaceSel.value = match.value || match.text;
-      } else if (intent === 'viewing' && !msgBox.value.trim()) {
-        msgBox.value = 'I would like to book a viewing.';
+      }
+      if (intent === 'viewing' && (!msgBox.value.trim() || msgBox.value === autoMsg)) {
+        autoMsg = space ? 'I would like to book a viewing of ' + space + '.' : 'I would like to book a viewing.';
+        msgBox.value = autoMsg;
       }
     };
     $$('[data-space]').forEach(function (a) {
-      a.addEventListener('click', function () { prefill(a.getAttribute('data-space'), null); });
+      a.addEventListener('click', function () { prefill(a.getAttribute('data-space'), a.getAttribute('data-intent')); });
     });
     $$('[data-intent]').forEach(function (a) {
       a.addEventListener('click', function () {
-        prefill(null, a.getAttribute('data-intent'));
+        prefill(a.getAttribute('data-space'), a.getAttribute('data-intent'));
         if (a.getAttribute('href') === '#enq-name' || a.getAttribute('href') === '#contact') {
           setTimeout(function () { var n = $('#enq-name'); if (n) n.focus({ preventScroll: true }); }, 400);
         }
