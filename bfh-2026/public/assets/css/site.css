@@ -31,6 +31,10 @@ body { margin: 0; background: var(--paper); color: var(--ink); font: 300 16px/1.
 img { display: block; max-width: 100%; height: auto; }
 a { color: inherit; }
 h1, h2, h3, p, ul, ol, dl, dd, figure, blockquote { margin: 0; }
+/* titles show the first letter of every word in capitals (client request); the HTML keeps the script's exact wording.
+   :where() has no weight, so small labels already set in full capitals stay that way; the form's "ready" message stays a sentence */
+:where(h1, h2, h3, h4, .sp-head) { text-transform: capitalize; }
+:where(.enq-done h3) { text-transform: none; }
 ul, ol { padding: 0; list-style: none; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 [id] { scroll-margin-top: calc(var(--hdr) - 8px); }
