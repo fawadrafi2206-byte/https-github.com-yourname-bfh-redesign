@@ -56,14 +56,21 @@
 </div>
 </div>
 <main id="main">
-<section class="hero" id="top">
-<div class="wrap hero-grid">
-<div class="hero-copy">
+<section class="hero hero--scene" id="top" data-scene>
+<div class="scene" aria-hidden="true">
+<div class="slide on" style="--pos:50% 6%"><picture><source media="(orientation: portrait)" srcset="assets/img/tower-golden-hour-1024.webp 1024w" sizes="100vw"><img src="assets/img/hero-sunset-2400.webp" srcset="assets/img/hero-sunset-1280.webp 1280w, assets/img/hero-sunset-2400.webp 2400w" sizes="100vw" width="2400" height="1600" alt="" fetchpriority="high" decoding="async" style="background:#a0b1bf"></picture></div>
+<div class="slide" style="--pos:50% 30%"><picture><source media="(orientation: portrait)" srcset="assets/img/tower-teal-palms-640.webp 640w, assets/img/tower-teal-palms-1024.webp 1024w" sizes="100vw"><img src="assets/img/hero-dusk-2400.webp" srcset="assets/img/hero-dusk-1280.webp 1280w, assets/img/hero-dusk-2400.webp 2400w" sizes="100vw" width="2400" height="1701" alt="" loading="lazy" decoding="async" style="background:#67636b"></picture></div>
+<div class="slide" style="--pos:50% 40%"><picture><source media="(orientation: portrait)" srcset="assets/img/tower-financial-harbour-640.webp 640w, assets/img/tower-financial-harbour-1024.webp 1024w" sizes="100vw"><img src="assets/img/hero-night-2400.webp" srcset="assets/img/hero-night-1280.webp 1280w, assets/img/hero-night-2400.webp 2400w" sizes="100vw" width="2400" height="1600" alt="" loading="lazy" decoding="async" style="background:#1b1e2d"></picture></div>
+<div class="scene-shade"></div>
+</div>
+<div class="wrap hero-in">
 <h1 class="hero-h1">An address that means <em>business</em></h1>
 <p class="hero-lead">Premium office and retail spaces at the heart of Bahrain&rsquo;s business district.</p>
-<div class="btns"><a class="btn btn--solid" href="#spaces">Explore our spaces <span class="ar" aria-hidden="true">&rarr;</span></a><a class="btn" href="#contact" data-intent="viewing">Book a viewing</a></div>
+<div class="btns"><a class="btn btn--white" href="#spaces">Explore our spaces <span class="ar" aria-hidden="true">&rarr;</span></a><a class="btn btn--light" href="#contact" data-intent="viewing">Book a viewing</a></div>
 </div>
-<div class="hero-art"><div class="arch"><img src="assets/img/tower-golden-hour-1024.webp" srcset="assets/img/tower-golden-hour-1024.webp 1024w" sizes="(max-width: 900px) 92vw, 640px" width="1024" height="1536" alt="The two Harbour towers over the marina and the city at golden hour" fetchpriority="high" decoding="async" style="background:#8899a1"></div></div>
+<div class="scene-ui">
+<div class="dots" aria-hidden="true"><span class="dot on"><i></i></span><span class="dot"><i></i></span><span class="dot"><i></i></span></div>
+<button class="pause" type="button" aria-pressed="false" aria-label="Pause the moving background"><span class="ico" aria-hidden="true"></span></button>
 </div>
 </section>
 <section class="sec" id="about">
