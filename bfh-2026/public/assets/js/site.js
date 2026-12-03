@@ -1,0 +1,247 @@
+/* Bahrain Financial Harbour, 2026 build. Plain JavaScript, no libraries. */
+(function () {
+  'use strict';
+  var d = document, root = d.documentElement;
+  var $ = function (s, c) { return (c || d).querySelector(s); };
+  var $$ = function (s, c) { return Array.prototype.slice.call((c || d).querySelectorAll(s)); };
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var hasIO = 'IntersectionObserver' in window;
+  root.classList.add('js-ready');
+
+  /* header turns solid once the page moves */
+  var hdr = $('.hdr');
+  if (hdr) {
+    var onScroll = function () { hdr.classList.toggle('is-solid', window.scrollY > 24); };
+    onScroll();
+    addEventListener('scroll', onScroll, { passive: true });
+  }
+
+  /* menu */
+  var menu = $('#menu');
+  if (menu) {
+    var openers = $$('[data-menu-open]'), closers = $$('[data-menu-close]'), lastFocus = null;
+    var setMenu = function (open) {
+      menu.classList.toggle('open', open);
+      menu.setAttribute('aria-hidden', open ? 'false' : 'true');
+      openers.forEach(function (b) { b.setAttribute('aria-expanded', open ? 'true' : 'false'); });
+      root.classList.toggle('no-scroll', open);
+      if (open) {
+        lastFocus = d.activeElement;
+        var first = $('button[data-menu-close]', menu);
+        if (first) first.focus();
+      } else if (lastFocus && lastFocus.focus) {
+        lastFocus.focus();
+      }
+    };
+    openers.forEach(function (b) { b.addEventListener('click', function () { setMenu(true); }); });
+    closers.forEach(function (b) { b.addEventListener('click', function () { setMenu(false); }); });
+    d.addEventListener('keydown', function (e) {
+      if (!menu.classList.contains('open')) return;
+      if (e.key === 'Escape') { setMenu(false); return; }
+      if (e.key === 'Tab') {
+        var f = $$('a[href], button', menu).filter(function (n) { return n.offsetParent !== null; });
+        if (!f.length) return;
+        var a = f[0], z = f[f.length - 1];
+        if (e.shiftKey && d.activeElement === a) { e.preventDefault(); z.focus(); }
+        else if (!e.shiftKey && d.activeElement === z) { e.preventDefault(); a.focus(); }
+      }
+    });
+  }
+
+  /* reveal on scroll */
+  var rv = $$('.rv');
+  if (rv.length) {
+    if (hasIO && !reduce) {
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+      }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+      rv.forEach(function (el) { io.observe(el); });
+    } else {
+      rv.forEach(function (el) { el.classList.add('in'); });
+    }
+  }
+
+  /* count-up figures */
+  $$('.count').forEach(function (el) {
+    var to = parseFloat(el.getAttribute('data-to')), dec = parseInt(el.getAttribute('data-dec') || '0', 10);
+    var group = el.getAttribute('data-group') === '1';
+    var set = function (v) {
+      var s = v.toFixed(dec);
+      el.textContent = group ? Number(s).toLocaleString('en-GB') : s;
+    };
+    if (reduce || !hasIO || isNaN(to)) return;
+    set(0);
+    var io2 = new IntersectionObserver(function (es) {
+      if (!es[0].isIntersecting) return;
+      io2.disconnect();
+      var t0 = performance.now(), dur = 1600;
+      (function tick(t) {
+        var p = Math.min(1, (t - t0) / dur);
+        set(to * (1 - Math.pow(1 - p, 3)));
+        if (p < 1) requestAnimationFrame(tick);
+      })(t0);
+    }, { threshold: 0.6 });
+    io2.observe(el);
+  });
+
+  /* office listings: small galleries */
+  $$('[data-gallery]').forEach(function (g) {
+    var imgs = $$('.stage img', g), thumbs = $$('.thumb', g);
+    thumbs.forEach(function (b, k) {
+      b.addEventListener('click', function () {
+        imgs.forEach(function (im, n) { im.classList.toggle('on', n === k); im.setAttribute('aria-hidden', n === k ? 'false' : 'true'); });
+        thumbs.forEach(function (t, n) { t.classList.toggle('on', n === k); t.setAttribute('aria-current', n === k ? 'true' : 'false'); });
+      });
+    });
+  });
+
+  /* facilities: the picture follows the feature in focus */
+  var featItems = $$('.feat-item');
+  if (featItems.length) {
+    var featImgs = $$('.feat-media .stack img');
+    var setFeat = function (i) {
+      featItems.forEach(function (it, j) { it.classList.toggle('on', j === i); });
+      featImgs.forEach(function (im, j) { im.classList.toggle('on', j === i); });
+    };
+    featItems.forEach(function (it, i) {
+      it.addEventListener('mouseenter', function () { setFeat(i); });
+      it.addEventListener('focus', function () { setFeat(i); });
+      it.addEventListener('click', function () { setFeat(i); });
+    });
+    if (hasIO) {  /* it also follows the scroll: the feature crossing the middle of the screen wins */
+      var io4 = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting) setFeat(featItems.indexOf(e.target)); });
+      }, { rootMargin: '-45% 0px -45% 0px' });
+      featItems.forEach(function (it) { io4.observe(it); });
+    }
+  }
+
+  /* gentle parallax on the landmark photo */
+  var par = $$('[data-par]');
+  if (par.length && !reduce) {
+    var queued = false;
+    var run = function () {
+      queued = false;
+      var vh = window.innerHeight;
+      par.forEach(function (el) {
+        var r = el.parentElement.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > vh) return;
+        var p = (r.top + r.height / 2 - vh / 2) / vh;
+        el.style.transform = 'translate3d(0,' + (p * -6).toFixed(2) + '%,0)';
+      });
+    };
+    addEventListener('scroll', function () { if (!queued) { queued = true; requestAnimationFrame(run); } }, { passive: true });
+    run();
+  }
+
+  /* Why Bahrain: the picture follows the reason being read */
+  var reasons = $$('.reason');
+  if (reasons.length) {
+    var imgs2 = $$('.story-media .stack img'), cnt = $('.story-media .cnt');
+    var setOn = function (i) {
+      reasons.forEach(function (r, j) { r.classList.toggle('on', j === i); });
+      imgs2.forEach(function (im, j) { im.classList.toggle('on', j === i); });
+      if (cnt) cnt.textContent = ('0' + (i + 1)).slice(-2) + ' / ' + ('0' + reasons.length).slice(-2);
+    };
+    setOn(0);
+    if (hasIO) {
+      var io3 = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting) setOn(reasons.indexOf(e.target)); });
+      }, { rootMargin: '-45% 0px -45% 0px' });
+      reasons.forEach(function (r) { io3.observe(r); });
+    }
+  }
+
+  /* enquiry: no server, so it opens the visitor's email app, with WhatsApp and copy as back-ups */
+  var form = $('#enquiry');
+  if (form) {
+    var done = $('#enq-done'), TO = 'bfharbour@gmail.com', WA = '97317102600';
+    var status = $('[data-status]'), pre = $('[data-copy-text]');
+    var val = function (n) { return (form.elements[n].value || '').trim(); };
+    var msgBox = form.elements.message, spaceSel = form.elements.space;
+
+    /* buttons and links across the site pre-fill the form */
+    var prefill = function (space, intent) {
+      if (space) {
+        var match = Array.prototype.filter.call(spaceSel.options, function (o) { return o.text === space; })[0];
+        if (match) spaceSel.value = match.value || match.text;
+      } else if (intent === 'viewing' && !msgBox.value.trim()) {
+        msgBox.value = 'I would like to book a viewing.';
+      }
+    };
+    $$('[data-space]').forEach(function (a) {
+      a.addEventListener('click', function () { prefill(a.getAttribute('data-space'), null); });
+    });
+    $$('[data-intent]').forEach(function (a) {
+      a.addEventListener('click', function () {
+        prefill(null, a.getAttribute('data-intent'));
+        if (a.getAttribute('href') === '#enq-name' || a.getAttribute('href') === '#contact') {
+          setTimeout(function () { var n = $('#enq-name'); if (n) n.focus({ preventScroll: true }); }, 400);
+        }
+      });
+    });
+    try {
+      var qs = new URLSearchParams(window.location.search);
+      if (qs.get('space') || qs.get('intent')) prefill(qs.get('space'), qs.get('intent'));
+    } catch (e) { /* older browsers: skip */ }
+
+    var setErr = function (n, msg) {
+      var box = $('#err-' + n), el = form.elements[n];
+      if (box) box.textContent = msg;
+      if (el) { if (msg) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid'); }
+      return !msg;
+    };
+    var build = function () {
+      var lines = ['Hello Bahrain Financial Harbour,', '', 'I would like to enquire about: ' + val('space')];
+      if (val('size')) lines.push('Preferred size: ' + val('size'));
+      lines.push('');
+      if (val('message')) lines.push(val('message'), '');
+      lines.push(val('name') + (val('company') ? ', ' + val('company') : ''), 'Email: ' + val('email'));
+      if (val('phone')) lines.push('Phone: ' + val('phone'));
+      return lines.join('\n');
+    };
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var phoneOk = !val('phone') || val('phone').replace(/\D/g, '').length >= 7;
+      var ok = [
+        setErr('name', val('name') ? '' : 'Please add your name.'),
+        setErr('email', /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val('email')) ? '' : 'Please add a valid email address.'),
+        setErr('phone', phoneOk ? '' : 'Please check the phone number.')
+      ].every(Boolean);
+      if (!ok) { var bad = $('[aria-invalid="true"]', form); if (bad) bad.focus(); return; }
+      var text = build(), subject = 'Leasing enquiry: ' + val('space');
+      var mail = 'mailto:' + TO + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(text);
+      pre.textContent = text;
+      $('[data-mail]').href = mail;
+      $('[data-wa]').href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(text);
+      form.hidden = true;
+      done.hidden = false;
+      done.focus();
+      status.textContent = '';
+      window.location.href = mail;
+    });
+    var back = function (reset) {
+      if (reset) form.reset();
+      done.hidden = true;
+      form.hidden = false;
+      var f = $('input', form);
+      if (f) f.focus();
+    };
+    $('[data-edit]').addEventListener('click', function () { back(false); });
+    $('[data-new]').addEventListener('click', function () { back(true); });
+    $('[data-copy]').addEventListener('click', function () {
+      var text = pre.textContent;
+      var ok = function () { status.textContent = 'Message copied.'; };
+      var fail = function () {
+        var r = d.createRange();
+        r.selectNodeContents(pre);
+        var s = window.getSelection();
+        s.removeAllRanges();
+        s.addRange(r);
+        status.textContent = 'Message selected. Press Cmd or Ctrl + C to copy.';
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fail);
+      else fail();
+    });
+  }
+})();
